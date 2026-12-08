@@ -10,7 +10,7 @@ fn a_thread_that_asks_to_be_interrupted_is() {
     assert!(hold.is_armed(), "x86-64 Linux has timer_create");
     let start = std::time::Instant::now();
     while start.elapsed() < std::time::Duration::from_millis(20) && count() == before {
-        core::hint::spin_loop();
+        ::core::hint::spin_loop();
     }
     let taken = count() - before;
     drop(hold);
@@ -25,7 +25,7 @@ fn a_dropped_hold_stops_the_timer() {
     let quiet = count();
     let start = std::time::Instant::now();
     while start.elapsed() < std::time::Duration::from_millis(5) {
-        core::hint::spin_loop();
+        ::core::hint::spin_loop();
     }
     // Another test's timer may be running concurrently, so this asserts
     // that *this* kicker is disarmed by asking it for a second hold and
@@ -34,7 +34,7 @@ fn a_dropped_hold_stops_the_timer() {
     let hold = kicker.hold();
     let start = std::time::Instant::now();
     while start.elapsed() < std::time::Duration::from_millis(20) && count() == after_quiet {
-        core::hint::spin_loop();
+        ::core::hint::spin_loop();
     }
     assert!(count() > after_quiet, "re-arming did not restart it");
     drop(hold);

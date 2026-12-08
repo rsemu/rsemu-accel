@@ -1,0 +1,105 @@
+[package]
+name          = "rsemu-accel"
+version       = "0.1.0"
+edition       = "2024"
+# The floor rsemu holds to (its Cargo.toml says why); CI builds on it.
+rust-version  = "1.91"
+authors       = ["Karpeles Lab Inc."]
+license       = "MIT"
+description   = "KVM hardware acceleration for the rsemu emulator's x86 machines"
+repository    = "https://github.com/rsemu/rsemu-accel"
+homepage      = "https://github.com/rsemu/rsemu"
+readme        = "README.md"
+keywords      = ["emulator", "emulation", "no_std"]
+categories    = ["emulators", "no-std"]
+# What ships is what a dependent compiles: `src/` and the files it
+# `include_str!`s. Tests, docs, scripts and CI stay in the repository, and so
+# do the in-tree unit-test files, which only `cfg(test)` declares.
+exclude = [
+    "/.github",
+    "/docs",
+    "/scripts",
+    "/tests",
+    "/fuzz",
+    "/benches",
+    "/CLAUDE.md",
+    "/release-plz.toml",
+    "/CHANGELOG.md",
+    "/src/**/tests.rs",
+    "/src/**/tests/",
+    "/src/**/tests_*.rs",
+    "/src/**/*tests.rs",
+    "/src/**/conformance.rs",
+    "/machines/tests",
+]
+
+[dependencies]
+rsemu-float = { version = "0.1", default-features = false }
+rsemu-core = { version = "0.1", default-features = false }
+rsemu-cpu-x86 = { version = "0.1", default-features = false }
+
+[dev-dependencies]
+rsemu-dev-platform = { version = "0.1", features = ["dev-uart-ns16550"] }
+
+[features]
+# `std` is a default feature, as in rsemu: `--no-default-features` is the
+# `no_std` build. A dependent names exactly the components it wants; every
+# component feature has the same name as in rsemu, and a name that belongs to
+# another rsemu crate is forwarded to it (docs/split/design.md §3).
+default = ["std", "accel-kvm"]
+
+# The KVM acceleration backend (src/accel): running guest code on the host's
+# own silicon when the guest ISA is the host ISA (ROADMAP.md §10, phase 7).
+# `/dev/kvm`, the VM and vCPU descriptors, `KVM_SET_USER_MEMORY_REGION` over
+# page-aligned guest RAM, the shared `kvm_run` page, and MMIO and PIO exits
+# routed straight back into `core::space` — so an accelerated guest reaches the
+# same device models the interpreter does. Also the x86 register bridge, so a
+# vCPU's architectural state moves into `cpu::x86` and back.
+#
+# Reached **entirely by raw `ioctl` syscall**: no libc, no bindgen, no header,
+# no build script (ROADMAP.md §0). Adds no dependencies. It is one of the two
+# subsystems in the crate that opt back into `unsafe`, both of them on §0's
+# sanctioned list — the raw-syscall accel backends and the RAM host-pointer
+# fast path.
+#
+# Linux on x86-64 only, and `src/accel` is `cfg`-gated to that in lib.rs: a
+# `syscall` instruction and a table of `ioctl` numbers mean nothing on another
+# target, so the module is absent there rather than present and refusing.
+# Turning the feature on for a wasm or macOS build is therefore harmless.
+# Implies `std` because `accel/` lives above the `std` line with `host/` and
+# `jit/` — it uses none of it, but that is what keeps it out of the `no_std`
+# gate.
+accel-kvm = ["std"]
+
+# `cpu-x86`'s `cpu-x86`, forwarded: the code here names it.
+cpu-x86 = ["rsemu-cpu-x86/cpu-x86", "rsemu-float/float"]
+
+# The name `dev-uart-ns16550`, which `rsemu-dev-platform` owns: a flag here, because the code
+# here checks it; `rsemu-dev-platform` turns it on in this crate where it depends on it.
+dev-uart-ns16550 = []
+
+# Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
+# every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
+std = ["rsemu-core/std", "rsemu-cpu-x86/std", "rsemu-float/std"]
+
+[lints.rust]
+# Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.
+unsafe_code       = "deny"
+missing_docs      = "warn"
+unreachable_pub   = "warn"
+
+[lints.clippy]
+# Guest arithmetic wraps by definition, so the intent is spelled out at every
+# site rather than inherited from the build profile.
+arithmetic_side_effects = "allow"
+
+# See rsemu's Cargo.toml: full DWARF makes the test binaries enormous.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

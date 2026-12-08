@@ -116,7 +116,7 @@ impl Plan {
     /// what happened rather than assert a shape.
     #[must_use]
     pub fn describe(&self) -> String {
-        use core::fmt::Write as _;
+        use ::core::fmt::Write as _;
         let mut out = String::new();
         for (index, base, len, writable) in &self.slots {
             let kind = if *writable { "ram" } else { "rom" };

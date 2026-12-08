@@ -277,12 +277,12 @@ fn an_arch_state_carries_the_counter_as_a_value() {
     // is meaningless anywhere else; the value is meaningful everywhere.
     // This asserts the type stores the second one — a `u64`, unconditional,
     // rather than an `Option` that says "the other engine cannot use this".
-    let cpu = X86::new(crate::cpu::x86::Config::X86_64);
+    let cpu = X86::new(rsemu_cpu_x86::Config::X86_64);
     cpu.set_cycles(0x0000_4200_0000_0000);
     let state = ArchState::from_interpreter(&cpu);
     assert_eq!(state.tsc, 0x0000_4200_0000_0000);
 
-    let far = X86::new(crate::cpu::x86::Config::X86_64);
+    let far = X86::new(rsemu_cpu_x86::Config::X86_64);
     state.into_interpreter(&far);
     assert_eq!(
         far.tsc(),

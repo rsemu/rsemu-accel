@@ -5,7 +5,7 @@
 //! gate: *"snapshots taken under KVM restore under the JIT and vice versa"*.
 //!
 //! This module is that model's x86 half, and it exists because the two engines
-//! already agree about almost everything. [`cpu::x86`](crate::cpu::x86) keeps
+//! already agree about almost everything. [`cpu::x86`](rsemu_cpu_x86) keeps
 //! the segment registers as a selector plus a **cached** base, limit and access
 //! rights — which is what the silicon does, and what `struct kvm_sregs` reports
 //! — so the translation is field for field rather than a re-derivation. That
@@ -205,23 +205,23 @@
 //! (pre_kvm_run), out (post_kvm_run)"* and valid only without an in-kernel
 //! local APIC — is the vCPU's side of it, at the cost of no ioctl at all.
 //!
-//! [`X87`]: crate::cpu::x86::fpu::X87
-//! [`Sys::misc_enable`]: crate::cpu::x86::prot::Sys::misc_enable
-//! [`Sys::mtrr_var`]: crate::cpu::x86::prot::Sys::mtrr_var
-//! [`Sys::mtrr_fix`]: crate::cpu::x86::prot::Sys::mtrr_fix
-//! [`Sys::dr`]: crate::cpu::x86::prot::Sys::dr
-//! [`X86::cycles`]: crate::cpu::x86::X86::cycles
+//! [`X87`]: rsemu_cpu_x86::fpu::X87
+//! [`Sys::misc_enable`]: rsemu_cpu_x86::prot::Sys::misc_enable
+//! [`Sys::mtrr_var`]: rsemu_cpu_x86::prot::Sys::mtrr_var
+//! [`Sys::mtrr_fix`]: rsemu_cpu_x86::prot::Sys::mtrr_fix
+//! [`Sys::dr`]: rsemu_cpu_x86::prot::Sys::dr
+//! [`X86::cycles`]: rsemu_cpu_x86::X86::cycles
 //! [`LocalController`]: crate::core::wire::LocalController
-//! [`Sse`]: crate::cpu::x86::fpu::Sse
-//! [`Sse::mxcsr`]: crate::cpu::x86::fpu::Sse::mxcsr
-//! [`X87::last_cs`]: crate::cpu::x86::fpu::X87::last_cs
-//! [`X87::last_ds`]: crate::cpu::x86::fpu::X87::last_ds
+//! [`Sse`]: rsemu_cpu_x86::fpu::Sse
+//! [`Sse::mxcsr`]: rsemu_cpu_x86::fpu::Sse::mxcsr
+//! [`X87::last_cs`]: rsemu_cpu_x86::fpu::X87::last_cs
+//! [`X87::last_ds`]: rsemu_cpu_x86::fpu::X87::last_ds
 
-use crate::cpu::x86::fpu::{Sse, Tag, X87};
-use crate::cpu::x86::isa::seg;
-use crate::cpu::x86::prot::{SegReg, Sys, TableReg, ar, misc_enable, msr, mtrr};
-use crate::cpu::x86::{Regs, X86};
 use crate::float::x87::F80;
+use rsemu_cpu_x86::fpu::{Sse, Tag, X87};
+use rsemu_cpu_x86::isa::seg;
+use rsemu_cpu_x86::prot::{SegReg, Sys, TableReg, ar, misc_enable, msr, mtrr};
+use rsemu_cpu_x86::{Regs, X86};
 
 use super::AccelResult;
 use super::kvm::{
@@ -542,7 +542,7 @@ pub const TSC_AT: usize = MSR_COUNT;
 /// for exactly the mirrored reason — see [`msrs_from_kvm`].
 #[must_use]
 pub fn msrs_to_kvm(sys: &Sys) -> [(u32, u64); MSR_COUNT] {
-    core::array::from_fn(|i| (CARRIED_MSRS[i], msr_value(sys, i)))
+    ::core::array::from_fn(|i| (CARRIED_MSRS[i], msr_value(sys, i)))
 }
 
 /// One carried register's value, by its index in [`CARRIED_MSRS`].
@@ -592,7 +592,7 @@ pub fn msrs_from_kvm(values: &[u64; MSR_COUNT], sys: &mut Sys) {
 /// The first [`MSR_COUNT`] of a [`READ_MSRS`] result.
 #[must_use]
 pub fn carried_of(values: &[u64; MSR_COUNT + 1]) -> [u64; MSR_COUNT] {
-    core::array::from_fn(|i| values[i])
+    ::core::array::from_fn(|i| values[i])
 }
 
 // ---------------------------------------------------------------------------
@@ -742,7 +742,7 @@ pub fn fpu_from_kvm(kvm: &KvmFpu, base: &X87) -> (X87, Sse) {
 /// both, because the whole point of that shadow is that an `SS:SP` pair is
 /// half-loaded and *nothing* may be pushed onto it (*Intel SDM* volume 3A
 /// §6.8.3, "masking exceptions and interrupts when switching stacks").
-/// [`cpu::x86`](crate::cpu::x86) checks `int_shadow` ahead of *both* the `NMI`
+/// [`cpu::x86`](rsemu_cpu_x86) checks `int_shadow` ahead of *both* the `NMI`
 /// latch and the `INTR` pin — see `exec::Exec::step` — so its shadow is the
 /// `MOV SS` one whatever raised it. Writing that bit reproduces the emulated
 /// processor rather than a slightly different one.
@@ -892,7 +892,7 @@ pub fn overlay_sys(sys: &Sys, sregs: &mut KvmSregs) {
 /// **This is not a fudge, and the reason is worth writing down.** *Intel SDM*
 /// Vol 3A Table 9-1 gives `TR` a selector of `0000`, a base of 0, a limit of
 /// `FFFFh` and a **present** 16-bit busy-TSS type after `RESET`;
-/// [`Sys::reset`](crate::cpu::x86::prot::Sys::reset) leaves it zeroed, which is
+/// [`Sys::reset`](rsemu_cpu_x86::prot::Sys::reset) leaves it zeroed, which is
 /// one place the core is less specific than the table. That costs the
 /// interpreter nothing — it never consults `TR` until a `LTR` or a task gate
 /// loads one — and it costs a hypervisor the entire entry: VMX's guest-state
@@ -1130,7 +1130,7 @@ pub struct ArchState {
     ///
     /// **Architectural, and applied in both directions.** Both engines have
     /// this register — a hypervisor reports it through `KVM_GET_MSRS`, and this
-    /// core's `RDTSC` reads [`X86::cycles`](crate::cpu::x86::X86::cycles) — so
+    /// core's `RDTSC` reads [`X86::cycles`](rsemu_cpu_x86::X86::cycles) — so
     /// the *value* crosses. What does not cross is the **rate**, which is a
     /// property of the machine rather than of the guest; the module
     /// documentation says what that costs.
@@ -1165,7 +1165,7 @@ impl ArchState {
 
     /// Read it out of the interpreter.
     ///
-    /// [`tsc`](ArchState::tsc) is [`X86::cycles`](crate::cpu::x86::X86::cycles),
+    /// [`tsc`](ArchState::tsc) is [`X86::cycles`](rsemu_cpu_x86::X86::cycles),
     /// because that is where this core's `RDTSC` reads from. It used to come
     /// back `None`, on the argument that a retired-cycle count is not a
     /// time-stamp counter — which confused the *rate* with the *quantity*. The
@@ -1244,7 +1244,7 @@ impl ArchState {
         vcpu.set_sregs(&sregs)?;
         vcpu.set_regs(&self.regs)?;
         let values: [(u32, u64); MSR_COUNT] =
-            core::array::from_fn(|i| (CARRIED_MSRS[i], self.msrs[i]));
+            ::core::array::from_fn(|i| (CARRIED_MSRS[i], self.msrs[i]));
         vcpu.set_msrs(values)?;
         vcpu.set_debugregs(&self.dregs)?;
         vcpu.set_fpu(&self.fpu)?;

@@ -44,7 +44,7 @@
 //! `unsafe` of their own except where the operation genuinely is one (an
 //! `ioctl` with an arbitrary argument).
 
-use core::fmt;
+use ::core::fmt;
 
 // ---------------------------------------------------------------------------
 // errno
@@ -163,7 +163,7 @@ unsafe fn syscall6(n: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64)
     // neither pushes nor uses the red zone. Whether the *arguments* are
     // meaningful for `n` is the caller's obligation, stated above.
     unsafe {
-        core::arch::asm!(
+        ::core::arch::asm!(
             "syscall",
             inlateout("rax") n => ret,
             in("rdi") a1,
@@ -348,7 +348,7 @@ impl Mapping {
     #[allow(unsafe_code)]
     #[inline]
     #[must_use]
-    pub fn cells(&self) -> &[core::sync::atomic::AtomicU8] {
+    pub fn cells(&self) -> &[::core::sync::atomic::AtomicU8] {
         // SAFETY: `self` owns a live `mmap` of exactly `self.len` readable and
         // writable bytes at `self.addr`, held for as long as the returned
         // borrow — `Mapping` unmaps only in its own `Drop`, which cannot run
@@ -361,8 +361,8 @@ impl Mapping {
         // `&mut`, so concurrent writes by guest hardware or by the kernel are
         // expressed as relaxed atomic traffic rather than as a data race.
         unsafe {
-            core::slice::from_raw_parts(
-                self.addr as *const core::sync::atomic::AtomicU8,
+            ::core::slice::from_raw_parts(
+                self.addr as *const ::core::sync::atomic::AtomicU8,
                 self.len as usize,
             )
         }
@@ -376,7 +376,7 @@ impl Mapping {
         Some(
             self.cells()
                 .get(at)?
-                .load(core::sync::atomic::Ordering::Relaxed),
+                .load(::core::sync::atomic::Ordering::Relaxed),
         )
     }
 
@@ -388,7 +388,7 @@ impl Mapping {
         };
         match self.cells().get(at) {
             Some(cell) => {
-                cell.store(value, core::sync::atomic::Ordering::Relaxed);
+                cell.store(value, ::core::sync::atomic::Ordering::Relaxed);
                 true
             }
             None => false,
@@ -412,7 +412,7 @@ impl Mapping {
         }
         let mut out = [0u8; N];
         for (i, b) in out.iter_mut().enumerate() {
-            *b = cells[at + i].load(core::sync::atomic::Ordering::Relaxed);
+            *b = cells[at + i].load(::core::sync::atomic::Ordering::Relaxed);
         }
         Some(out)
     }
@@ -435,7 +435,7 @@ impl Mapping {
             return false;
         }
         for (i, b) in value.iter().enumerate() {
-            cells[at + i].store(*b, core::sync::atomic::Ordering::Relaxed);
+            cells[at + i].store(*b, ::core::sync::atomic::Ordering::Relaxed);
         }
         true
     }

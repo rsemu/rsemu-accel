@@ -230,7 +230,7 @@
 //! | --- | --- |
 //! | **Reproducibility** | instruction timing, the instant an interrupt is taken and the TSC all come from the host. [`kvm::Vcpu::into_runnable`] and [`cpu::AccelCpus::open`] *refuse* a deterministic [`ThreadingMode`](crate::core::sched::ThreadingMode) rather than trusting a caller to know. So: no record/replay, no rewind, and no state hash that would mean anything. |
 //! | **The board's declared timing** | see **Time** above. Under [`ThreadingMode::Accel`](crate::core::sched::ThreadingMode::Accel) the board's clocks track the *host's* wall clock rather than the frequencies the machine file names, so a guest measuring one clock against another gets consistent answers and a guest measuring anything against the machine file gets host time. That is a real trade and not the same as the old one: guest-visible timing is now *modelled by the host*, where before it was not modelled at all. |
-//! | **The processor the machine file asked for** | `cpu::x86` answers `CPUID` from its declared [`Variant`](crate::cpu::x86::Variant); an accelerated one answers from the host's silicon, filtered by [`kvm::board_cpuid`]. A guest takes different paths through its own feature dispatch under the two engines and prints a different model name. |
+//! | **The processor the machine file asked for** | `cpu::x86` answers `CPUID` from its declared [`Variant`](rsemu_cpu_x86::Variant); an accelerated one answers from the host's silicon, filtered by [`kvm::board_cpuid`]. A guest takes different paths through its own feature dispatch under the two engines and prints a different model name. |
 //! | **The A20 gate** | modelled inside the interpreter for want of anywhere else to put it, so a guest's *hardware* accesses are not masked ([`cpu`]). A board that closes the gate and relies on the megabyte wrap is a board to interpret. |
 //! | **Three fields of the snapshot** | a pending `NMI`, the `NMI` level and `halted` are this module's rather than the shell's, for want of a public setter; [`cpu`] names each and the one-line change that would end it. |
 //! | **A hard bound on *stopping*** | a stop-the-world request reaches a guest only at its next exit, because the safe-point protocol is a flag the guest's own exits are checked against ([`kvm`]). [`preempt`]'s interval bounds how long an *entry* lasts, which is a different question and does not make a stop synchronous. |
@@ -281,7 +281,38 @@
 //! module in fact needs none of it, because the kernel is reached by syscall —
 //! the feature implies `std` only to keep it out of the `no_std` gate.
 
-use core::fmt;
+#![cfg(all(feature = "accel-kvm", target_os = "linux", target_arch = "x86_64"))]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use crate as accel;
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[allow(unused_imports)]
+use rsemu_float as float;
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+    #[cfg(test)]
+    pub(crate) use rsemu_dev_platform as platform;
+    #[cfg(test)]
+    pub(crate) use rsemu_dev_platform::*;
+}
+
+use ::core::fmt;
 
 pub mod board;
 pub mod kvm;

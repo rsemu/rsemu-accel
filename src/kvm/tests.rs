@@ -78,7 +78,7 @@ struct Guest {
     /// The next vCPU id to hand out. KVM refuses to create the same id twice
     /// on one VM, and closing the descriptor does not give the id back, so a
     /// test that builds several must count.
-    next_id: core::cell::Cell<u32>,
+    next_id: ::core::cell::Cell<u32>,
 }
 
 /// Where the test programs are loaded, guest-physical and (with `CS` at zero)
@@ -106,7 +106,7 @@ impl Guest {
             ram,
             mem,
             io,
-            next_id: core::cell::Cell::new(0),
+            next_id: ::core::cell::Cell::new(0),
         }
     }
 
@@ -778,7 +778,7 @@ fn a_vcpu_is_an_exiting_core() {
 #[test]
 fn a_guest_started_under_kvm_finishes_under_the_interpreter() {
     use crate::accel::state;
-    use crate::cpu::x86::{Config, X86};
+    use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -855,7 +855,7 @@ fn a_guest_started_under_kvm_finishes_under_the_interpreter() {
 #[test]
 fn the_interpreters_state_loads_into_a_vcpu_and_runs() {
     use crate::accel::state;
-    use crate::cpu::x86::{Config, X86};
+    use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -905,8 +905,8 @@ fn the_interpreters_state_loads_into_a_vcpu_and_runs() {
 #[test]
 fn the_syscall_msrs_the_debug_registers_and_the_fpu_survive_hardware() {
     use crate::accel::state;
-    use crate::cpu::x86::fpu::{Sse, X87};
-    use crate::cpu::x86::{Config, X86};
+    use rsemu_cpu_x86::fpu::{Sse, X87};
+    use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -1002,8 +1002,8 @@ fn the_syscall_msrs_the_debug_registers_and_the_fpu_survive_hardware() {
 #[test]
 fn the_x87_stack_crosses_in_stack_order_when_top_is_not_zero() {
     use crate::accel::state;
-    use crate::cpu::x86::{Config, X86};
     use crate::float::x87::F80;
+    use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -1058,8 +1058,8 @@ fn the_x87_stack_crosses_in_stack_order_when_top_is_not_zero() {
 #[test]
 fn a_vcpu_that_has_never_used_its_x87_unit_is_still_given_one() {
     use crate::accel::state;
-    use crate::cpu::x86::{Config, X86};
     use crate::float::x87::F80;
+    use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -1105,7 +1105,7 @@ fn a_vcpu_that_has_never_used_its_x87_unit_is_still_given_one() {
 /// This test used to assert the opposite — that the interpreter's counter was
 /// "a retired-cycle count, not a TSC" and so could not be handed over. That
 /// confused the *rate* with the *quantity*. `RDTSC` on this core reads
-/// [`X86::cycles`](crate::cpu::x86::X86::cycles) (`prot::Exec::rdmsr`,
+/// [`X86::cycles`](rsemu_cpu_x86::X86::cycles) (`prot::Exec::rdmsr`,
 /// `msr::TSC`), so both engines have the same architectural register; only the
 /// rate at which it advances differs, and a rate belongs to the machine rather
 /// than to the guest. What that costs is asserted below rather than glossed.
@@ -1113,7 +1113,7 @@ fn a_vcpu_that_has_never_used_its_x87_unit_is_still_given_one() {
 #[test]
 fn the_time_stamp_counter_crosses_in_both_directions() {
     use crate::accel::state::{self, ArchState};
-    use crate::cpu::x86::{Config, X86};
+    use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -1146,7 +1146,7 @@ fn the_time_stamp_counter_crosses_in_both_directions() {
     const MARK: u64 = 0x0000_4200_0000_0000;
     cpu.set_cycles(MARK);
     state::restore_into_vcpu(&cpu, &vcpu).expect("the interpreter to hardware");
-    let after = vcpu.msrs([crate::cpu::x86::prot::msr::TSC]).expect("RDTSC")[0];
+    let after = vcpu.msrs([rsemu_cpu_x86::prot::msr::TSC]).expect("RDTSC")[0];
     assert!(
         after >= MARK && after - MARK < 1_000_000_000,
         "the vCPU's counter was set to the shell's and kept running: {after:#x}"
@@ -1155,10 +1155,10 @@ fn the_time_stamp_counter_crosses_in_both_directions() {
     // And the ordinary slice-boundary push does **not** write it: doing so on
     // every slice would rewind the guest's clock by the userspace time between
     // the store and the load. `accel::state::load_into_vcpu` is that call.
-    let before = vcpu.msrs([crate::cpu::x86::prot::msr::TSC]).expect("RDTSC")[0];
+    let before = vcpu.msrs([rsemu_cpu_x86::prot::msr::TSC]).expect("RDTSC")[0];
     cpu.set_cycles(1);
     state::load_into_vcpu(&cpu, &vcpu).expect("a slice-boundary push");
-    let unchanged = vcpu.msrs([crate::cpu::x86::prot::msr::TSC]).expect("RDTSC")[0];
+    let unchanged = vcpu.msrs([rsemu_cpu_x86::prot::msr::TSC]).expect("RDTSC")[0];
     assert!(
         unchanged >= before,
         "a slice-boundary push must not move the counter: {before:#x} -> {unchanged:#x}"

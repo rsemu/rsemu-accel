@@ -90,7 +90,7 @@ fn a_processor_reports_the_class_and_the_chunk_version_the_machine_file_named() 
     // builds a device of another class, and a snapshot chunk is keyed by the
     // class name and its version. Neither may drift from `cpu::x86`'s.
     assert_eq!(cpu.class().name, "cpu.x86");
-    assert_eq!(cpu.class().version, crate::cpu::x86::CLASS.version);
+    assert_eq!(cpu.class().version, rsemu_cpu_x86::CLASS.version);
     assert_eq!(
         cpu.id(),
         0,
@@ -129,10 +129,7 @@ fn the_properties_a_machine_file_writes_reach_the_core_underneath() {
         .with("engine", "interp")
         .with("iospace", "port");
     let cpu = host.construct(&props).expect("an 80386");
-    assert_eq!(
-        cpu.shell().config().variant,
-        crate::cpu::x86::Variant::I80386
-    );
+    assert_eq!(cpu.shell().config().variant, rsemu_cpu_x86::Variant::I80386);
     assert_eq!(cpu.shell().io_space_name(), "port");
 
     // And a property nothing accepts is still refused, because the reader is
@@ -172,7 +169,7 @@ fn replacing_the_class_leaves_every_other_binding_alone() {
     let mut bindings = crate::machine::Bindings::new();
     bindings
         .bind("cpu.x86", |props| {
-            Ok(Arc::new(crate::cpu::x86::X86::from_props_defaulting(
+            Ok(Arc::new(rsemu_cpu_x86::X86::from_props_defaulting(
                 props,
                 Variant::I80486,
             )?) as Arc<dyn Instance>)

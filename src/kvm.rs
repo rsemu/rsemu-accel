@@ -104,10 +104,10 @@
 //! `Machine::set_recorder` makes rather than a comment asking callers to be
 //! careful.
 
+use ::core::marker::PhantomData;
+use ::core::mem::size_of;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::marker::PhantomData;
-use core::mem::size_of;
 
 use crate::core::exec::{Access, Exit, ExitMask, ExitReason, ExitingCore, Run};
 use crate::core::sched::{Budget, Consumed, ExitFlag, ThreadingMode};
@@ -357,7 +357,7 @@ const _: () = assert!(size_of::<KvmRegs>() == 144);
 /// `struct kvm_segment` — a selector with the descriptor cached behind it.
 ///
 /// `limit` is the **expanded, inclusive** byte limit, the same convention
-/// [`cpu::x86::prot::SegReg`](crate::cpu::x86::prot::SegReg) uses, with `g`
+/// [`cpu::x86::prot::SegReg`](rsemu_cpu_x86::prot::SegReg) uses, with `g`
 /// reported separately as the granularity bit that produced it.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -910,7 +910,7 @@ fn ioctl_struct<T>(fd: &Fd, req: Req<T>, arg: &mut T) -> SysResult<i64> {
     // kernel as an unknown request rather than silently mis-parsed. `arg` is a
     // live, aligned, uniquely borrowed `T` for the whole call, which covers
     // both the read and the write direction.
-    unsafe { sys::ioctl(fd, req.0, core::ptr::from_mut(arg) as u64) }
+    unsafe { sys::ioctl(fd, req.0, ::core::ptr::from_mut(arg) as u64) }
 }
 
 /// Perform `KVM_GET_MSRS` or `KVM_SET_MSRS`.
@@ -927,7 +927,7 @@ fn ioctl_msrs<const N: usize>(fd: &Fd, req: u64, arg: &mut KvmMsrs<N>) -> SysRes
     // The kernel therefore touches the header plus exactly `N` entries, all of
     // which are inside this live, aligned, uniquely borrowed value for the
     // whole call.
-    unsafe { sys::ioctl(fd, req, core::ptr::from_mut(arg) as u64) }
+    unsafe { sys::ioctl(fd, req, ::core::ptr::from_mut(arg) as u64) }
 }
 
 /// Perform `KVM_GET_SUPPORTED_CPUID` or `KVM_SET_CPUID2`.
@@ -942,7 +942,7 @@ fn ioctl_cpuid<const N: usize>(fd: &Fd, req: u64, arg: &mut KvmCpuid2<N>) -> Sys
     // callers below set `nent` to `N` and never to more. The kernel therefore
     // touches the header plus at most `N` entries, all of which are inside
     // this live, aligned, uniquely borrowed value for the whole call.
-    unsafe { sys::ioctl(fd, req, core::ptr::from_mut(arg) as u64) }
+    unsafe { sys::ioctl(fd, req, ::core::ptr::from_mut(arg) as u64) }
 }
 
 fn sys_err(what: &'static str) -> impl Fn(Errno) -> AccelError {
@@ -1114,7 +1114,7 @@ const CPUID1_ECX_HYPERVISOR: u32 = 1 << 31;
 /// The `CPUID` leaves rsemu's own emulated hypervisor-interface range would
 /// occupy. Nothing publishes one; the range is dropped so that a *host's*
 /// paravirtual leaves cannot be mistaken for the board's.
-const PARAVIRT_LEAVES: core::ops::RangeInclusive<u32> = 0x4000_0000..=0x4000_00ff;
+const PARAVIRT_LEAVES: ::core::ops::RangeInclusive<u32> = 0x4000_0000..=0x4000_00ff;
 
 /// What a board's processor reports, out of what this host's KVM supports.
 ///
@@ -1141,7 +1141,7 @@ const PARAVIRT_LEAVES: core::ops::RangeInclusive<u32> = 0x4000_0000..=0x4000_00f
 ///
 /// It does not make an accelerated processor the same *part* as an interpreted
 /// one. `cpu::x86`'s own `CPUID` answers from its
-/// [`Variant`](crate::cpu::x86::Variant) — a declared point in the extension
+/// [`Variant`](rsemu_cpu_x86::Variant) — a declared point in the extension
 /// lattice — and this table answers from the silicon the host happens to have.
 /// A guest therefore sees a different processor under the two engines, takes
 /// different paths through its own feature dispatch, and prints a different
@@ -2432,7 +2432,7 @@ impl Vcpu {
 /// from the wire rather than from any one of them, so the thing that can answer
 /// both questions is the **processor**, which is where
 /// [`cpu`](crate::accel::cpu) implements it.
-pub trait IntrSource: Send + Sync + core::fmt::Debug {
+pub trait IntrSource: Send + Sync + ::core::fmt::Debug {
     /// Whether the `INTR` pin is asserted, as of now.
     ///
     /// Level-sensitive and free of side effects: it is asked before every

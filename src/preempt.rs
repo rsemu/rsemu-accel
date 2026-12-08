@@ -79,7 +79,7 @@
 //! in [`sys`], the third. This file itself contains no `unsafe`
 //! at all.
 
-use core::sync::atomic::{AtomicBool, Ordering};
+use ::core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::core::sync::{LockRank, Mutex};
 use crate::host::signal::{self, Signal};

@@ -202,10 +202,10 @@ use crate::core::sync::{AtomicBool, AtomicU8, AtomicU64, LockRank, Mutex, Orderi
 use crate::core::wire::{
     DmaPeripheral, FanIn, IntAck, Level, LocalController, Resolve, WireId, WireSink, WireSource,
 };
-use crate::cpu::x86::isa::seg;
-use crate::cpu::x86::prot::apic_base;
-use crate::cpu::x86::{Variant, X86};
 use crate::machine::{BindCtx, Bindings, Instance};
+use rsemu_cpu_x86::isa::seg;
+use rsemu_cpu_x86::prot::apic_base;
+use rsemu_cpu_x86::{Variant, X86};
 
 use super::board::{self, Plan};
 use super::kvm::{IntrSource, Kvm, Vcpu, Vm};
@@ -1237,7 +1237,7 @@ impl Device for AccelCpu {
     /// the `NMI` level and `halted` — are named in the module documentation
     /// rather than smuggled into a chunk the interpreter could not read.
     ///
-    /// [`CLASS`]: crate::cpu::x86::CLASS
+    /// [`CLASS`]: rsemu_cpu_x86::CLASS
     fn save(&self, w: &mut ChunkWriter<'_>) -> Result<()> {
         self.shell.save(w)
     }
