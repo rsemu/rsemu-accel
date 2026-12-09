@@ -1,5 +1,10 @@
 # rsemu-accel
 
+[![CI](https://github.com/rsemu/rsemu-accel/actions/workflows/ci.yml/badge.svg)](https://github.com/rsemu/rsemu-accel/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rsemu-accel.svg)](https://crates.io/crates/rsemu-accel)
+[![docs.rs](https://img.shields.io/docsrs/rsemu-accel)](https://docs.rs/rsemu-accel)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 KVM hardware acceleration for the rsemu emulator's x86 machines.
 
 Part of [rsemu](https://github.com/rsemu/rsemu), a multiplatform emulator in
