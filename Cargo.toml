@@ -3,7 +3,7 @@ name          = "rsemu-accel"
 version       = "0.1.0"
 edition       = "2024"
 # The floor rsemu holds to (its Cargo.toml says why); CI builds on it.
-rust-version  = "1.91"
+rust-version  = "1.95"
 authors       = ["Karpeles Lab Inc."]
 license       = "MIT"
 description   = "KVM hardware acceleration for the rsemu emulator's x86 machines"
@@ -38,6 +38,13 @@ rsemu-float = { version = "0.1", default-features = false }
 rsemu-core = { version = "0.1", default-features = false }
 rsemu-cpu-x86 = { version = "0.1", default-features = false }
 
+# The operating-system layer under the KVM backend: `/dev/kvm`, the `ioctl`s,
+# the `mmap`s and the timers, by raw `syscall` with no libc. First-party (MIT),
+# no dependencies of its own, and `no_std` with its defaults off. Linux x86-64
+# only, the one target the backend compiles on, so another build fetches nothing.
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
+oscall = { version = "0.1", default-features = false, optional = true }
+
 [dev-dependencies]
 rsemu-dev-platform = { version = "0.1", features = ["dev-uart-ns16550"] }
 
@@ -56,11 +63,12 @@ default = ["std", "accel-kvm"]
 # same device models the interpreter does. Also the x86 register bridge, so a
 # vCPU's architectural state moves into `cpu::x86` and back.
 #
-# Reached **entirely by raw `ioctl` syscall**: no libc, no bindgen, no header,
-# no build script (ROADMAP.md §0). Adds no dependencies. It is one of the two
-# subsystems in the crate that opt back into `unsafe`, both of them on §0's
-# sanctioned list — the raw-syscall accel backends and the RAM host-pointer
-# fast path.
+# Reached **entirely by raw syscall**: no libc, no bindgen, no header, no build
+# script (ROADMAP.md §0). The syscalls themselves are `oscall`'s, the one
+# dependency this adds (first-party, zero dependencies of its own, see above).
+# It is one of the two subsystems in the crate that opt back into `unsafe`,
+# both of them on §0's sanctioned list — the raw-syscall accel backends and the
+# RAM host-pointer fast path.
 #
 # Linux on x86-64 only, and `src/accel` is `cfg`-gated to that in lib.rs: a
 # `syscall` instruction and a table of `ioctl` numbers mean nothing on another
@@ -69,7 +77,7 @@ default = ["std", "accel-kvm"]
 # Implies `std` because `accel/` lives above the `std` line with `host/` and
 # `jit/` — it uses none of it, but that is what keeps it out of the `no_std`
 # gate.
-accel-kvm = ["std"]
+accel-kvm = ["std", "dep:oscall"]
 
 # `cpu-x86`'s `cpu-x86`, forwarded: the code here names it.
 cpu-x86 = ["rsemu-cpu-x86/cpu-x86", "rsemu-float/float"]
