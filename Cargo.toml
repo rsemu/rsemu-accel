@@ -34,9 +34,9 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-float = { version = "0.1", default-features = false }
-rsemu-core = { version = "0.1", default-features = false }
-rsemu-cpu-x86 = { version = "0.1", default-features = false }
+rsemu-float = { version = "0.2", default-features = false }
+rsemu-core = { version = "0.2", default-features = false }
+rsemu-cpu-x86 = { version = "0.2", default-features = false }
 
 # The operating-system layer under the KVM backend: `/dev/kvm`, the `ioctl`s,
 # the `mmap`s and the timers, by raw `syscall` with no libc. First-party (MIT),
@@ -46,7 +46,7 @@ rsemu-cpu-x86 = { version = "0.1", default-features = false }
 oscall = { version = "0.1", default-features = false, optional = true }
 
 [dev-dependencies]
-rsemu-dev-platform = { version = "0.1", features = ["dev-uart-ns16550"] }
+rsemu-dev-platform = { version = "0.2", features = ["dev-uart-ns16550"] }
 
 [features]
 # `std` is a default feature, as in rsemu: `--no-default-features` is the
