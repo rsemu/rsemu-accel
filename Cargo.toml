@@ -36,7 +36,7 @@ exclude = [
 [dependencies]
 rsemu-float = { version = "0.2", default-features = false }
 rsemu-core = { version = "0.2", default-features = false }
-rsemu-cpu-x86 = { version = "0.2", default-features = false }
+rsemu-cpu-x86 = { version = "0.3", default-features = false }
 
 # The operating-system layer under the KVM backend: `/dev/kvm`, the `ioctl`s,
 # the `mmap`s and the timers, by raw `syscall` with no libc. First-party (MIT),
@@ -48,7 +48,7 @@ oscall = { version = "0.1", default-features = false, optional = true }
 [dev-dependencies]
 # tests/x86_arch_state.rs moves a snapshot between KVM and both of the core's
 # software engines, so it needs the lifter and a host code generator.
-rsemu-cpu-x86 = { version = "0.2", features = ["cpu-x86", "cpu-x86-lift", "jit", "jit-x86"] }
+rsemu-cpu-x86 = { version = "0.3", features = ["cpu-x86", "cpu-x86-lift", "jit", "jit-x86"] }
 rsemu-dev-platform = { version = "0.2", features = ["dev-uart-ns16550"] }
 
 [features]
