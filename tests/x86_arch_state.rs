@@ -717,10 +717,15 @@ fn the_chunk_is_the_same_bytes_whichever_engine_wrote_it() {
 #[test]
 fn the_processors_chunk_version_is_unchanged_by_the_widened_model() {
     // v9 (`XCR0`) and v10 (the `YMM` upper halves) came with XSAVE and AVX,
-    // as predicted above, each with its step in `cpu::x86::migrations`.
+    // as predicted above, each with its step in `cpu::x86::migrations`. v11
+    // (`IA32_TSC_AUX`, with RDTSCP and RDPID) is chunk bytes the bridge does
+    // not carry yet: KVM refuses `IA32_TSC_AUX` unless the vCPU's CPUID has
+    // RDTSCP or RDPID, so it cannot simply join `CARRIED_MSRS` and has to be
+    // carried only for parts that advertise one of them. Until it is, a guest
+    // that sets it and crosses between the engines loses the value.
     assert_eq!(
         rsemu_cpu_x86::CLASS.version,
-        10,
+        11,
         "the cpu.x86 chunk grew. `CLAUDE.md` and `src/machine/migrate.rs`: bump \
          the class version *and* register the migration step in the same commit, \
          and add it to `default_migrations`"
