@@ -96,7 +96,7 @@
 //! Five things, and each says what closing it would take.
 //!
 //! * **`apic_base`.** Also the device's, and here the crate *does* have a seam:
-//!   [`LocalController::base_register`](crate::core::wire::LocalController::base_register)
+//!   [`LocalController::base_register`](rsemu_core::wire::LocalController::base_register)
 //!   is exactly a route from a core to the sibling that owns `IA32_APIC_BASE`,
 //!   and `X86` already forwards `RDMSR`/`WRMSR` of it through that link. What
 //!   is missing is not the route but a *holder*: [`store_from_vcpu`] is handed a
@@ -211,17 +211,17 @@
 //! [`Sys::mtrr_fix`]: rsemu_cpu_x86::prot::Sys::mtrr_fix
 //! [`Sys::dr`]: rsemu_cpu_x86::prot::Sys::dr
 //! [`X86::cycles`]: rsemu_cpu_x86::X86::cycles
-//! [`LocalController`]: crate::core::wire::LocalController
+//! [`LocalController`]: rsemu_core::wire::LocalController
 //! [`Sse`]: rsemu_cpu_x86::fpu::Sse
 //! [`Sse::mxcsr`]: rsemu_cpu_x86::fpu::Sse::mxcsr
 //! [`X87::last_cs`]: rsemu_cpu_x86::fpu::X87::last_cs
 //! [`X87::last_ds`]: rsemu_cpu_x86::fpu::X87::last_ds
 
-use crate::float::x87::F80;
 use rsemu_cpu_x86::fpu::{Sse, Tag, X87};
 use rsemu_cpu_x86::isa::seg;
 use rsemu_cpu_x86::prot::{SegReg, Sys, TableReg, ar, misc_enable, msr, mtrr};
 use rsemu_cpu_x86::{Regs, X86};
+use rsemu_float::x87::F80;
 
 use super::AccelResult;
 use super::kvm::{
@@ -827,15 +827,15 @@ pub const APIC_TPR: u64 = 0x80;
 /// whose APIC is hardware-disabled, refuses the access rather than swallowing
 /// it.
 pub fn tpr_through_space(
-    space: &crate::core::space::AddressSpace,
+    space: &rsemu_core::space::AddressSpace,
     apic_base: u64,
     cr8: u8,
-) -> crate::core::space::MemResult {
+) -> rsemu_core::space::MemResult {
     space.write(
         apic_base + APIC_TPR,
-        crate::core::Width::U32,
+        rsemu_core::Width::U32,
         u64::from(cr8) << 4,
-        crate::core::space::MemAttrs::DEFAULT,
+        rsemu_core::space::MemAttrs::DEFAULT,
     )
 }
 
@@ -849,13 +849,13 @@ pub fn tpr_through_space(
 ///
 /// Whatever the address space says.
 pub fn tpr_from_space(
-    space: &crate::core::space::AddressSpace,
+    space: &rsemu_core::space::AddressSpace,
     apic_base: u64,
-) -> crate::core::space::MemResult<u8> {
+) -> rsemu_core::space::MemResult<u8> {
     let tpr = space.read(
         apic_base + APIC_TPR,
-        crate::core::Width::U32,
-        crate::core::space::MemAttrs::DEBUG,
+        rsemu_core::Width::U32,
+        rsemu_core::space::MemAttrs::DEBUG,
     )?;
     #[allow(clippy::cast_possible_truncation)]
     Ok(((tpr >> 4) & 0xf) as u8)
@@ -1187,7 +1187,7 @@ impl ArchState {
             // alone rather than writing these.
             events: KvmVcpuEvents {
                 flags: events::VCPUEVENT_VALID_SHADOW,
-                interrupt: crate::accel::kvm::KvmEventInterrupt {
+                interrupt: crate::kvm::KvmEventInterrupt {
                     shadow: if cpu.interrupt_shadow() {
                         SHADOW_INTO_HARDWARE
                     } else {
@@ -1212,7 +1212,7 @@ impl ArchState {
     /// `IA32_APIC_BASE` as the accelerator had it.
     ///
     /// The crate does have a seam for this —
-    /// [`LocalController::set_base_register`](crate::core::wire::LocalController::set_base_register),
+    /// [`LocalController::set_base_register`](rsemu_core::wire::LocalController::set_base_register),
     /// which `X86` already forwards `WRMSR` through — so a caller holding that
     /// link can complete the transfer. This type carries the value because
     /// [`store_from_vcpu`] is handed a core and a vCPU and has no third party

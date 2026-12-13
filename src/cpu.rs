@@ -16,7 +16,7 @@
 //! `engine` is validated in two places in `cpu::x86` — its property reader and
 //! its validator schema — and both accept only `"interp"`. So this class is
 //! **not** a new name and **not** a new property: it is
-//! [`Bindings::replace`](crate::machine::Bindings::replace)`("cpu.x86", …)`,
+//! [`Bindings::replace`](rsemu_core::machine::Bindings::replace)`("cpu.x86", …)`,
 //! the supported route for a host to construct something else for a class the
 //! machine file already names. `machines/pc-apic.machine` is used verbatim,
 //! `engine = "interp"` and all, and what changes is the engine underneath it.
@@ -87,7 +87,7 @@
 //! * **No clock.** Nothing here calls a clock of any kind, and that is still
 //!   true now that an accelerated board's virtual time *is* the host clock:
 //!   the reading is taken by the scheduler, through the
-//!   [`HostClock`](crate::core::sched::HostClock) it was injected with, at the
+//!   [`HostClock`](rsemu_core::sched::HostClock) it was injected with, at the
 //!   two ends of a round. This engine reports its whole
 //!   budget and lets the scheduler decide what that was worth in time, which
 //!   is the honest division — an accelerated guest's progress is not
@@ -181,28 +181,28 @@
 //!   [`Variant`] is the change that would close it, and it is a change to
 //!   `cpu::x86`'s feature model.
 //!
-//! [`ThreadingMode::Parallel`]: crate::core::sched::ThreadingMode::Parallel
-//! [`ThreadingMode::Accel`]: crate::core::sched::ThreadingMode::Accel
+//! [`ThreadingMode::Parallel`]: rsemu_core::sched::ThreadingMode::Parallel
+//! [`ThreadingMode::Accel`]: rsemu_core::sched::ThreadingMode::Accel
 
 use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::device::{
     DebugTranslation, Device, DeviceClass, Export, ExportId, Initiator, RealizeCtx, ResetKind,
     SinkPin,
 };
-use crate::core::error::{Error, Result};
-use crate::core::exec::ExitReason;
-use crate::core::props::Props;
-use crate::core::sched::{Budget, Consumed, ThreadingMode};
-use crate::core::space::{AddressSpace, RequesterId};
-use crate::core::state::{ChunkReader, ChunkWriter};
-use crate::core::sync::{AtomicBool, AtomicU8, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::wire::{
+use rsemu_core::error::{Error, Result};
+use rsemu_core::exec::ExitReason;
+use rsemu_core::machine::{BindCtx, Bindings, Instance};
+use rsemu_core::props::Props;
+use rsemu_core::sched::{Budget, Consumed, ThreadingMode};
+use rsemu_core::space::{AddressSpace, RequesterId};
+use rsemu_core::state::{ChunkReader, ChunkWriter};
+use rsemu_core::sync::{AtomicBool, AtomicU8, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::wire::{
     DmaPeripheral, FanIn, IntAck, Level, LocalController, Resolve, WireId, WireSink, WireSource,
 };
-use crate::machine::{BindCtx, Bindings, Instance};
 use rsemu_cpu_x86::isa::seg;
 use rsemu_cpu_x86::prot::apic_base;
 use rsemu_cpu_x86::{Variant, X86};
@@ -526,7 +526,7 @@ impl NmiLatch {
     }
 }
 
-/// The `NMI` pin, as something a [`Wire`](crate::core::wire::Wire) can drive.
+/// The `NMI` pin, as something a [`Wire`](rsemu_core::wire::Wire) can drive.
 ///
 /// Wire-ORed like every other pin on this core: a PC's NMI comes from the
 /// parity checker *and* the coprocessor, and either releasing must not drop a
@@ -550,7 +550,7 @@ impl WireSink for NmiPin {
 
 /// One accelerated `cpu.x86`.
 ///
-/// A [`Device`] and a [`machine::Instance`](crate::machine::Instance) in every
+/// A [`Device`] and a [`machine::Instance`](rsemu_core::machine::Instance) in every
 /// respect — it reports the same class, accepts the same properties, offers
 /// the same pins and writes the same snapshot chunk — whose guest instructions
 /// execute on the host.
@@ -574,7 +574,7 @@ pub struct AccelCpu {
     /// per boundary and the shell only asks inside a step this engine does not
     /// take.
     ///
-    /// [`take_startup`]: crate::core::wire::LocalController::take_startup
+    /// [`take_startup`]: rsemu_core::wire::LocalController::take_startup
     intc: Mutex<Option<Weak<dyn LocalController>>>,
     has_intc: AtomicBool,
     /// Whether that controller reports `INIT` still asserted, which holds the
@@ -602,7 +602,7 @@ pub struct AccelCpu {
     /// one says *the shell's counter came from somewhere other than this vCPU*:
     /// a snapshot, or a reset, which are exactly the two moments at which the
     /// hypervisor's offset has to be recomputed. `accel::state`'s
-    /// [`restore_into_vcpu`](crate::accel::state::restore_into_vcpu) is the
+    /// [`restore_into_vcpu`](crate::state::restore_into_vcpu) is the
     /// call it selects.
     tsc_dirty: AtomicBool,
     /// Whether the guest is waiting for an interrupt at a `HLT`.
@@ -1131,7 +1131,7 @@ impl Device for AccelCpu {
         self.shell.export(which)
     }
 
-    fn region(&self, name: &str) -> Option<crate::core::space::RegionRef> {
+    fn region(&self, name: &str) -> Option<rsemu_core::space::RegionRef> {
         self.shell.region(name)
     }
 
@@ -1160,7 +1160,7 @@ impl Device for AccelCpu {
     /// The shell's copy is what writes `init_peer` into a snapshot and what
     /// answers `IA32_APIC_BASE`; ours is what gets asked between guest entries,
     /// because the shell only asks inside a step this engine does not take.
-    /// [`take_startup`](crate::core::wire::LocalController::take_startup) is
+    /// [`take_startup`](rsemu_core::wire::LocalController::take_startup) is
     /// consuming, so the two never both see one message — but they both write
     /// the *same* latches on the same shell, so nothing is lost either way.
     fn attach_local_controller(&self, port: &str, peer: Weak<dyn LocalController>) {
@@ -1224,7 +1224,7 @@ impl Device for AccelCpu {
     /// *not having a second format*: the shell is current after every slice,
     /// so what is written here is what the guest has. **"Current" is a claim
     /// about a list of fields**, and the list is
-    /// [`accel::state`](crate::accel::state)'s — the register file, the system
+    /// [`accel::state`](crate::state)'s — the register file, the system
     /// state, thirty-four model-specific registers, the debug registers, the
     /// x87 and SSE files, the interrupt shadow, and the time-stamp counter. A
     /// field missing from that

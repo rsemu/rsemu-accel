@@ -399,11 +399,9 @@ fn cr8_reaches_a_local_apic_the_only_way_a_device_can_be_reached() {
     // The structural gap, closed as far as it can be: `CR8` is the local
     // APIC's task-priority register, the APIC is a device, and a device is
     // reached through the address space its registers are mapped into.
-    use crate::core::space::{
-        AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region,
-    };
-    use crate::core::sync::Mutex;
     use alloc::sync::Arc;
+    use rsemu_core::space::{AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region};
+    use rsemu_core::sync::Mutex;
 
     #[derive(Debug, Default)]
     struct FakeApic {

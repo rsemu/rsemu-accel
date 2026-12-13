@@ -5,8 +5,8 @@
 //! on a host with a hypervisor is a decision that will not be checked.
 
 use super::*;
-use crate::core::props::Props;
-use crate::core::wire::{Level, WireIdAllocator};
+use rsemu_core::props::Props;
+use rsemu_core::wire::{Level, WireIdAllocator};
 
 /// A host with a hypervisor, or `None`.
 ///
@@ -166,7 +166,7 @@ fn the_host_table_does_not_keep_the_machines_devices_alive() {
 #[test]
 fn replacing_the_class_leaves_every_other_binding_alone() {
     let Some(host) = cpus() else { return };
-    let mut bindings = crate::machine::Bindings::new();
+    let mut bindings = rsemu_core::machine::Bindings::new();
     bindings
         .bind("cpu.x86", |props| {
             Ok(Arc::new(rsemu_cpu_x86::X86::from_props_defaulting(

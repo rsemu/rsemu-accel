@@ -7,7 +7,7 @@
 //! KVM, like the rest of this subsystem.
 
 use super::*;
-use crate::core::space::{
+use rsemu_core::space::{
     AccessConstraints, MemAttrs, MemOps, MemResult, RamStore, Region, RomStore, RomWrite,
 };
 
@@ -153,7 +153,7 @@ fn an_aliased_window_carries_its_offset_into_the_host_address() {
     // whole store, and the host address has to move with the alias or the
     // guest executes the wrong 64 KiB.
     let store = Arc::new(RamStore::new(4 * HOST_PAGE));
-    let whole: crate::core::space::RegionRef = Arc::new(Region::ram("ram", Arc::clone(&store)));
+    let whole: rsemu_core::space::RegionRef = Arc::new(Region::ram("ram", Arc::clone(&store)));
     let window =
         Arc::new(Region::alias("high", whole, 2 * HOST_PAGE, 2 * HOST_PAGE).expect("alias"));
     let space = AddressSpace::new("mem", 32);
@@ -239,7 +239,7 @@ fn what_the_guest_would_execute_is_the_same_memory_the_space_reads() {
     assert_eq!(ram.host_addr() % HOST_PAGE, 0);
 
     space
-        .write(0x40, crate::core::Width::U8, 0xa5, MemAttrs::DEFAULT)
+        .write(0x40, rsemu_core::Width::U8, 0xa5, MemAttrs::DEFAULT)
         .expect("write through the space");
     assert_eq!(ram.read_u8(0x40).expect("read the store"), 0xa5);
 }

@@ -12,23 +12,23 @@
 //! answer to *"does that seam exist?"* is **half**, and the useful half is the
 //! one this module needs:
 //!
-//! * [`core::exec::ExitingCore`](crate::core::exec::ExitingCore) is exactly the
+//! * [`core::exec::ExitingCore`](rsemu_core::exec::ExitingCore) is exactly the
 //!   right seam and was written with this backend in mind — its own module
 //!   documentation says *"an accel backend implements it by translating its own
-//!   exit structure into an [`Exit`](crate::core::exec::Exit)"*, and
-//!   [`ExitReason::MMIO`](crate::core::exec::ExitReason::MMIO),
-//!   [`HALT`](crate::core::exec::ExitReason::HALT) and
-//!   [`SHUTDOWN`](crate::core::exec::ExitReason::SHUTDOWN) are already reserved
+//!   exit structure into an [`Exit`](rsemu_core::exec::Exit)"*, and
+//!   [`ExitReason::MMIO`](rsemu_core::exec::ExitReason::MMIO),
+//!   [`HALT`](rsemu_core::exec::ExitReason::HALT) and
+//!   [`SHUTDOWN`](rsemu_core::exec::ExitReason::SHUTDOWN) are already reserved
 //!   for §10. [`kvm::Vcpu`] implements it and needed no change to it.
-//! * [`core::sched::Runnable`](crate::core::sched::Runnable) is the scheduler's
-//!   side and likewise fits: a budget in, a [`Consumed`](crate::core::sched::Consumed)
+//! * [`core::sched::Runnable`](rsemu_core::sched::Runnable) is the scheduler's
+//!   side and likewise fits: a budget in, a [`Consumed`](rsemu_core::sched::Consumed)
 //!   out.
 //!
 //! What does **not** exist yet, said plainly rather than papered over:
 //!
 //! * **There is no `Cpu` trait.** §4.6 shows one (`run`/`interrupt`/`regs`/`mmu`)
-//!   and the crate does not have it; each core is a [`Device`](crate::core::Device)
-//!   that happens to be a [`Runnable`](crate::core::sched::Runnable), with its
+//!   and the crate does not have it; each core is a [`Device`](rsemu_core::Device)
+//!   that happens to be a [`Runnable`](rsemu_core::sched::Runnable), with its
 //!   register file reached through its own concrete type. So "the same seam the
 //!   interpreter uses" is two traits and a convention, not one trait.
 //! * **`engine = "kvm"` is not a machine-file property, and is not going to
@@ -42,7 +42,7 @@
 //!   replayed, and exists only on Linux/x86-64. A board file naming it would
 //!   be a board that does not build on a Mac, and a board file is meant to be
 //!   portable text. So acceleration stays a **host** decision, made through
-//!   [`Bindings::replace`](crate::machine::Bindings::replace) with [`cpu`] as
+//!   [`Bindings::replace`](rsemu_core::machine::Bindings::replace) with [`cpu`] as
 //!   the class that displaces `cpu.x86` — and `rsemu run <board> --accel kvm`
 //!   is that call from a command line (`src/bin/rsemu.rs`).
 //!
@@ -50,7 +50,7 @@
 //!
 //! * **A user who is not writing a test can ask for it.** `--accel kvm` opens
 //!   the backend before the machine is built and installs it; it implies
-//!   [`ThreadingMode::Accel`](crate::core::sched::ThreadingMode::Accel),
+//!   [`ThreadingMode::Accel`](rsemu_core::sched::ThreadingMode::Accel),
 //!   because an accelerated board whose clocks are not slaved to the wall is
 //!   the boot failure **Time** below is about, and it refuses a `--threading`
 //!   that was actually typed rather than overruling it silently.
@@ -67,20 +67,20 @@
 //!   (`tests/kvm_q35_linux_smp.rs`). That board was committed as a
 //!   *reproduction* of a machine that stopped 126 console lines in, and what
 //!   was in the way was **Time**, exactly as its own note said.
-//! * **[`ThreadingMode::Accel`](crate::core::sched::ThreadingMode::Accel) is
+//! * **[`ThreadingMode::Accel`](rsemu_core::sched::ThreadingMode::Accel) is
 //!   implemented.** Virtual time is read off the host clock, so a guest that
 //!   runs for a host millisecond between exits advances the board's clocks by
 //!   a millisecond. That was *"the single thing standing between this backend
 //!   and an unmodified guest"*, and **Time** below is what it took.
 //! * **An interrupt reaches an accelerated guest on a board.** The vector comes
 //!   from the board's 8259A or local APIC on an *acknowledge cycle*
-//!   ([`IntAck`](crate::core::wire::IntAck)), and [`cpu::AccelCpu`] is the CPU
+//!   ([`IntAck`](rsemu_core::wire::IntAck)), and [`cpu::AccelCpu`] is the CPU
 //!   device on the receiving end of that wire.
 //!   [`kvm::Vcpu::run_until_exit_with`] runs the cycle between guest entries,
 //!   outside every lock this module holds, and injects what the controller
 //!   answers with.
 //! * **A second processor is started by the guest's own `INIT` and Start-Up.**
-//!   [`LocalController`](crate::core::wire::LocalController) is asked once per
+//!   [`LocalController`](rsemu_core::wire::LocalController) is asked once per
 //!   slice and the restart sequences run on the interpreter the device carries,
 //!   which is how both engines get one implementation of *Intel SDM* Vol 3A
 //!   Table 9-1 rather than two.
@@ -174,11 +174,11 @@
 //! a 3,993,994 kHz host — it moves in the last digits run to run, because it is
 //! a measurement rather than a constant, which is the point. Two halves, one on each side of this module's floor:
 //!
-//! * **[`ThreadingMode::Accel`](crate::core::sched::ThreadingMode::Accel), in
+//! * **[`ThreadingMode::Accel`](rsemu_core::sched::ThreadingMode::Accel), in
 //!   `core::sched`** — §4.2's *"CPUs run in hardware and virtual time is
 //!   slaved to the host clock; the scheduler becomes a deadline service"*. A
 //!   round's elapsed virtual time is read off the injected
-//!   [`HostClock`](crate::core::sched::HostClock) rather than taken from what
+//!   [`HostClock`](rsemu_core::sched::HostClock) rather than taken from what
 //!   the runnables reported, because a runnable that reports its whole budget
 //!   — which is all an accelerated core *can* report — makes the board's
 //!   clocks run at a rate set by the quantum. The seam was already there;
@@ -207,11 +207,11 @@
 //! start the second one.
 //!
 //! [`board`] closes the gap phase 7 named: it takes an
-//! [`AddressSpace`](crate::core::space::AddressSpace) — a real one, from a real
+//! [`AddressSpace`](rsemu_core::space::AddressSpace) — a real one, from a real
 //! `.machine` file — and installs everything in its flat view that can be a
 //! memory slot, RAM read/write and ROM read-only. That became possible when
-//! [`RamStore`](crate::core::space::RamStore) and
-//! [`RomStore`](crate::core::space::RomStore) gained host-page-aligned
+//! [`RamStore`](rsemu_core::space::RamStore) and
+//! [`RomStore`](rsemu_core::space::RomStore) gained host-page-aligned
 //! allocations, which is the one `src/core/` change this phase needed: before
 //! it, a board's declared `ram` had allocation alignment **1** and
 //! `KVM_SET_USER_MEMORY_REGION` rejected it outright.
@@ -228,9 +228,9 @@
 //!
 //! | given up | why, and what it means in practice |
 //! | --- | --- |
-//! | **Reproducibility** | instruction timing, the instant an interrupt is taken and the TSC all come from the host. [`kvm::Vcpu::into_runnable`] and [`cpu::AccelCpus::open`] *refuse* a deterministic [`ThreadingMode`](crate::core::sched::ThreadingMode) rather than trusting a caller to know. So: no record/replay, no rewind, and no state hash that would mean anything. |
-//! | **The board's declared timing** | see **Time** above. Under [`ThreadingMode::Accel`](crate::core::sched::ThreadingMode::Accel) the board's clocks track the *host's* wall clock rather than the frequencies the machine file names, so a guest measuring one clock against another gets consistent answers and a guest measuring anything against the machine file gets host time. That is a real trade and not the same as the old one: guest-visible timing is now *modelled by the host*, where before it was not modelled at all. |
-//! | **The processor the machine file asked for** | `cpu::x86` answers `CPUID` from its declared [`Variant`](rsemu_cpu_x86::Variant); an accelerated one answers from the host's silicon, filtered by [`kvm::board_cpuid`]. A guest takes different paths through its own feature dispatch under the two engines and prints a different model name. |
+//! | **Reproducibility** | instruction timing, the instant an interrupt is taken and the TSC all come from the host. [`kvm::Vcpu::into_runnable`] and [`cpu::AccelCpus::open`] *refuse* a deterministic [`ThreadingMode`](rsemu_core::sched::ThreadingMode) rather than trusting a caller to know. So: no record/replay, no rewind, and no state hash that would mean anything. |
+//! | **The board's declared timing** | see **Time** above. Under [`ThreadingMode::Accel`](rsemu_core::sched::ThreadingMode::Accel) the board's clocks track the *host's* wall clock rather than the frequencies the machine file names, so a guest measuring one clock against another gets consistent answers and a guest measuring anything against the machine file gets host time. That is a real trade and not the same as the old one: guest-visible timing is now *modelled by the host*, where before it was not modelled at all. |
+//! | **The processor the machine file asked for** | `cpu::x86` answers `CPUID` from its declared [`Variant`](https://docs.rs/rsemu-cpu-x86/latest/rsemu_cpu_x86/enum.Variant.html); an accelerated one answers from the host's silicon, filtered by [`kvm::board_cpuid`]. A guest takes different paths through its own feature dispatch under the two engines and prints a different model name. |
 //! | **The A20 gate** | modelled inside the interpreter for want of anywhere else to put it, so a guest's *hardware* accesses are not masked ([`cpu`]). A board that closes the gate and relies on the megabyte wrap is a board to interpret. |
 //! | **Three fields of the snapshot** | a pending `NMI`, the `NMI` level and `halted` are this module's rather than the shell's, for want of a public setter; [`cpu`] names each and the one-line change that would end it. |
 //! | **A hard bound on *stopping*** | a stop-the-world request reaches a guest only at its next exit, because the safe-point protocol is a flag the guest's own exits are checked against ([`kvm`]). [`preempt`]'s interval bounds how long an *entry* lasts, which is a different question and does not make a stop synchronous. |
@@ -243,7 +243,7 @@
 //!
 //! An accelerated run is **not reproducible**, and nothing here pretends
 //! otherwise. [`kvm::Vcpu::into_runnable`] refuses a deterministic
-//! [`ThreadingMode`](crate::core::sched::ThreadingMode) rather than trusting a
+//! [`ThreadingMode`](rsemu_core::sched::ThreadingMode) rather than trusting a
 //! caller to know, which is the same structural refusal
 //! `Machine::set_recorder` makes.
 //!
@@ -256,7 +256,7 @@
 //! | --- | --- | --- |
 //! | the raw-syscall accel backends | [`sys`] and [`kvm`]'s `ioctl` wrappers | the syscall instruction is `oscall`'s; what stays is what no wrapper can make safe — an `ioctl` argument the request defines, adopting the descriptor `KVM_CREATE_VM`/`KVM_CREATE_VCPU` return, and the three `timer_*` syscalls [`preempt`] arms, which `oscall` does not wrap |
 //! | the RAM host-pointer fast path | [`sys::Mapping::cells`] | one `from_raw_parts`, for the `kvm_run` page |
-//! | the host signal disposition | [`crate::host::signal`], *not here* | [`preempt`] needs `Signal::PREEMPT` to have a handler, and asks the one module in the tree that installs one |
+//! | the host signal disposition | [`rsemu_core::host::signal`], *not here* | [`preempt`] needs `Signal::PREEMPT` to have a handler, and asks the one module in the tree that installs one |
 //!
 //! **No eighth subsystem is created and no existing one is widened.**
 //! [`preempt`] itself contains no `unsafe` at all: it is a `timer_create` and
@@ -281,6 +281,11 @@
 //! module in fact needs none of it, because the kernel is reached by syscall
 //! through a `no_std` `oscall` — the feature implies `std` only to keep it out
 //! of the `no_std` gate.
+//!
+//! [`cpu`]: https://docs.rs/rsemu-accel/latest/rsemu_accel/cpu/index.html
+//! [`state`]: https://docs.rs/rsemu-accel/latest/rsemu_accel/state/index.html
+//! [`cpu::AccelCpu`]: https://docs.rs/rsemu-accel/latest/rsemu_accel/cpu/struct.AccelCpu.html
+//! [`cpu::AccelCpus::open`]: https://docs.rs/rsemu-accel/latest/rsemu_accel/cpu/struct.AccelCpus.html#method.open
 
 #![cfg(all(feature = "accel-kvm", target_os = "linux", target_arch = "x86_64"))]
 #![cfg_attr(not(feature = "std"), no_std)]
@@ -290,31 +295,6 @@ extern crate alloc;
 
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use crate as accel;
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[allow(unused_imports)]
-use rsemu_float as float;
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-    #[cfg(test)]
-    pub(crate) use rsemu_dev_platform as platform;
-    #[cfg(test)]
-    pub(crate) use rsemu_dev_platform::*;
-}
 
 use ::core::fmt;
 
@@ -334,7 +314,7 @@ pub mod state;
 /// Everything an acceleration backend can fail at.
 ///
 /// A module-local error rather than a bare
-/// [`Error`](crate::core::Error) variant per case, because the distinction
+/// [`Error`](rsemu_core::Error) variant per case, because the distinction
 /// callers actually make is *"this host has no KVM, skip"* against everything
 /// else — and that distinction is worth a variant of its own. It converts into
 /// the crate error for a caller that just wants `?`.
@@ -363,11 +343,11 @@ pub enum AccelError {
         /// The guest address, or the port number for a port access.
         addr: u64,
         /// Why the address space refused.
-        err: crate::core::BusError,
+        err: rsemu_core::BusError,
     },
     /// An accelerated core was asked to run in a mode that claims
     /// reproducibility, which it cannot provide.
-    Nondeterministic(crate::core::sched::ThreadingMode),
+    Nondeterministic(rsemu_core::sched::ThreadingMode),
 }
 
 impl fmt::Display for AccelError {
@@ -399,10 +379,10 @@ impl AccelError {
     }
 }
 
-impl From<AccelError> for crate::core::Error {
-    fn from(e: AccelError) -> crate::core::Error {
+impl From<AccelError> for rsemu_core::Error {
+    fn from(e: AccelError) -> rsemu_core::Error {
         use alloc::string::ToString;
-        crate::core::Error::Accel(e.to_string())
+        rsemu_core::Error::Accel(e.to_string())
     }
 }
 

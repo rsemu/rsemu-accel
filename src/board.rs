@@ -1,7 +1,7 @@
 //! Giving a hypervisor a **board's** memory map, rather than a hand-built one.
 //!
 //! `ROADMAP.md` phase 7's gate opens *"the phase-6 machines boot under KVM"*,
-//! and the distance between that and the rest of [`accel`](crate::accel) is
+//! and the distance between that and the rest of [`accel`](crate) is
 //! exactly this file. A test rig can allocate two pages and call
 //! [`Vm::set_memory_region`] itself; a *board* declares `object ram_low "ram" {
 //! size = 640K }` and `map mem 0 size 640K = ram_low`, and something has to
@@ -23,19 +23,19 @@
 //! | flat entry | slot | what a guest access does |
 //! | --- | --- | --- |
 //! | [`FlatTarget::Ram`] | read/write | hardware, no exit |
-//! | [`FlatTarget::Rom`] | read-only (`KVM_MEM_READONLY`) | reads and **fetches** in hardware; a write exits and meets [`RomWrite`](crate::core::space::RomWrite) |
+//! | [`FlatTarget::Rom`] | read-only (`KVM_MEM_READONLY`) | reads and **fetches** in hardware; a write exits and meets [`RomWrite`](rsemu_core::space::RomWrite) |
 //! | [`FlatTarget::Io`] | none | every access exits and is served by the device model |
 //!
 //! The ROM row is not a refinement. KVM's instruction emulator declines to
 //! *fetch* through an MMIO exit, so firmware that is not a memory slot is a
-//! board that cannot execute its own reset vector — which is why [`RomStore`](crate::core::space::RomStore)
+//! board that cannot execute its own reset vector — which is why [`RomStore`](rsemu_core::space::RomStore)
 //! carries a page-aligned allocation too, and why this module refuses to
 //! silently install a ROM as writable memory when the host lacks
 //! `KVM_CAP_READONLY_MEM`.
 //!
 //! # One thing a read-only slot costs, worth knowing before it costs a day
 //!
-//! An interpreter drops a write to a [`RomStore`](crate::core::space::RomStore)
+//! An interpreter drops a write to a [`RomStore`](rsemu_core::space::RomStore)
 //! and carries on. Hardware does not: a write to a `KVM_MEM_READONLY` slot
 //! leaves the guest, and there is one write firmware makes without meaning to
 //! — **a descriptor load sets the descriptor's accessed bit if it is clear**
@@ -71,7 +71,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::space::{AddressSpace, EntryKind, FlatTarget, HOST_PAGE};
+use rsemu_core::space::{AddressSpace, EntryKind, FlatTarget, HOST_PAGE};
 
 use super::AccelResult;
 use super::kvm::{Backing, Vm};
@@ -256,7 +256,7 @@ pub fn install_space(vm: &Vm, space: &AddressSpace, first_slot: u32) -> AccelRes
 /// otherwise.
 pub fn install_machine(
     vm: &Vm,
-    machine: &crate::machine::Machine,
+    machine: &rsemu_core::machine::Machine,
     space: &str,
     first_slot: u32,
 ) -> AccelResult<(Plan, Arc<AddressSpace>)> {

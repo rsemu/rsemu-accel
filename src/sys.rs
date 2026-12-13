@@ -111,7 +111,7 @@ pub fn open_rw(path: &str) -> SysResult<Fd> {
 /// `request` and `arg` must agree: if the request's UAPI definition names a
 /// struct, `arg` must be the address of a live, correctly sized, correctly
 /// aligned value of exactly that struct, writable if the request has the read
-/// direction. None of that is checkable here — [`crate::accel::kvm`] pairs the
+/// direction. None of that is checkable here — [`crate::kvm`] pairs the
 /// two in one place with a typed request table, and that is where the
 /// obligation is discharged.
 ///
@@ -185,7 +185,7 @@ impl Mapping {
     /// is outside this program entirely, and per-byte relaxed atomics are the
     /// strongest thing the Rust abstract machine can be told about that. It is
     /// also exactly the element type
-    /// [`RamStore`](crate::core::space::RamStore) uses, for the same reason.
+    /// [`RamStore`](rsemu_core::space::RamStore) uses, for the same reason.
     /// (`oscall::mem::Mapping::as_slice` hands out `&[u8]`, which would be a
     /// claim that nothing else writes the bytes — untrue here.)
     #[allow(unsafe_code)]

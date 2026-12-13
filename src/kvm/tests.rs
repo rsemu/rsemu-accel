@@ -14,10 +14,10 @@
 //! deterministic threading mode.
 
 use super::*;
-use crate::core::space::RamStore;
-use crate::core::space::{AccessConstraints, AddressSpace, MemOps, MemResult, Region, RegionRef};
-use crate::core::sync::Mutex as SyncMutex;
 use alloc::vec;
+use rsemu_core::space::RamStore;
+use rsemu_core::space::{AccessConstraints, AddressSpace, MemOps, MemResult, Region, RegionRef};
+use rsemu_core::sync::Mutex as SyncMutex;
 
 /// Open KVM, or `None` if this host has none.
 fn kvm() -> Option<Kvm> {
@@ -383,10 +383,10 @@ fn a_guest_under_kvm_reaches_a_device_model_through_an_out() {
 #[cfg(feature = "dev-uart-ns16550")]
 #[test]
 fn a_guest_under_kvm_prints_through_the_emulated_16550() {
-    use crate::core::device::{Device, ResetKind};
-    use crate::dev::uart::Uart16550;
-    use crate::host::chardev::CharPort;
     use alloc::string::String;
+    use rsemu_core::device::{Device, ResetKind};
+    use rsemu_core::host::chardev::CharPort;
+    use rsemu_dev_platform::uart::Uart16550;
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -465,7 +465,7 @@ fn what_the_guest_writes_to_ram_is_visible_through_the_address_space() {
     // Read it back the way any device, DMA master or debugger would.
     let seen = guest
         .mem
-        .read(0x40, crate::core::Width::U16, MemAttrs::DEFAULT)
+        .read(0x40, rsemu_core::Width::U16, MemAttrs::DEFAULT)
         .expect("read guest RAM through the address space");
     assert_eq!(seen, 0xbeef);
 }
@@ -777,7 +777,7 @@ fn a_vcpu_is_an_exiting_core() {
 #[cfg(feature = "cpu-x86")]
 #[test]
 fn a_guest_started_under_kvm_finishes_under_the_interpreter() {
-    use crate::accel::state;
+    use crate::state;
     use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
@@ -854,7 +854,7 @@ fn a_guest_started_under_kvm_finishes_under_the_interpreter() {
 #[cfg(feature = "cpu-x86")]
 #[test]
 fn the_interpreters_state_loads_into_a_vcpu_and_runs() {
-    use crate::accel::state;
+    use crate::state;
     use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
@@ -904,7 +904,7 @@ fn the_interpreters_state_loads_into_a_vcpu_and_runs() {
 #[cfg(feature = "cpu-x86")]
 #[test]
 fn the_syscall_msrs_the_debug_registers_and_the_fpu_survive_hardware() {
-    use crate::accel::state;
+    use crate::state;
     use rsemu_cpu_x86::fpu::{Sse, X87};
     use rsemu_cpu_x86::{Config, X86};
 
@@ -932,7 +932,7 @@ fn the_syscall_msrs_the_debug_registers_and_the_fpu_survive_hardware() {
 
     let mut x87 = X87::new();
     x87.control = 0x027f;
-    x87.regs[0] = crate::float::x87::F80::new(0x4000, 1 << 63);
+    x87.regs[0] = rsemu_float::x87::F80::new(0x4000, 1 << 63);
     x87.tag = 0xfffc; // register 0 valid, the rest empty
     cpu.set_x87(x87);
     let mut sse = Sse::new();
@@ -1001,9 +1001,9 @@ fn the_syscall_msrs_the_debug_registers_and_the_fpu_survive_hardware() {
 #[cfg(feature = "cpu-x86")]
 #[test]
 fn the_x87_stack_crosses_in_stack_order_when_top_is_not_zero() {
-    use crate::accel::state;
-    use crate::float::x87::F80;
+    use crate::state;
     use rsemu_cpu_x86::{Config, X86};
+    use rsemu_float::x87::F80;
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -1057,9 +1057,9 @@ fn the_x87_stack_crosses_in_stack_order_when_top_is_not_zero() {
 #[cfg(feature = "cpu-x86")]
 #[test]
 fn a_vcpu_that_has_never_used_its_x87_unit_is_still_given_one() {
-    use crate::accel::state;
-    use crate::float::x87::F80;
+    use crate::state;
     use rsemu_cpu_x86::{Config, X86};
+    use rsemu_float::x87::F80;
 
     let Some(kvm) = kvm() else { return };
     let guest = Guest::new(kvm);
@@ -1112,7 +1112,7 @@ fn a_vcpu_that_has_never_used_its_x87_unit_is_still_given_one() {
 #[cfg(feature = "cpu-x86")]
 #[test]
 fn the_time_stamp_counter_crosses_in_both_directions() {
-    use crate::accel::state::{self, ArchState};
+    use crate::state::{self, ArchState};
     use rsemu_cpu_x86::{Config, X86};
 
     let Some(kvm) = kvm() else { return };
@@ -1276,7 +1276,7 @@ fn firmware_is_a_read_only_slot_and_a_write_to_it_still_reaches_the_model() {
     if !vm.has_readonly_mem() {
         return;
     }
-    let rom = Arc::new(crate::core::space::RomStore::new(vec![
+    let rom = Arc::new(rsemu_core::space::RomStore::new(vec![
         0xf4u8;
         PAGE_SIZE as usize
     ]));

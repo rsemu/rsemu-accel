@@ -10,7 +10,7 @@
 //! That was true and it was a wall. A stock Linux kernel's
 //! `timer_irq_works()` spins on `RDTSC` and `PAUSE` for forty milliseconds of
 //! host time, touching no device and taking no exit, and then asks whether
-//! `jiffies` moved. Under [`ThreadingMode::Accel`](crate::core::sched::ThreadingMode::Accel)
+//! `jiffies` moved. Under [`ThreadingMode::Accel`](rsemu_core::sched::ThreadingMode::Accel)
 //! virtual time is the host clock, so the tick it is waiting for *is* due —
 //! but a tick that cannot be delivered has not happened, and the vCPU cannot
 //! be told anything while it is inside `KVM_RUN`. The kernel panics in
@@ -24,7 +24,7 @@
 //! | mechanism | why not |
 //! | --- | --- |
 //! | `KVM_CAP_IMMEDIATE_EXIT` | the kernel reads that byte *before* entering the guest and never again, so it declines an entry rather than ending one. It closes the check-then-enter race, which is a different job, and [`kvm`](super::kvm) already uses it for that. |
-//! | the per-CPU [`ExitFlag`](crate::core::sched::ExitFlag) | checked by *us*, between entries. A thread inside `KVM_RUN` is not executing our loop. |
+//! | the per-CPU [`ExitFlag`](rsemu_core::sched::ExitFlag) | checked by *us*, between entries. A thread inside `KVM_RUN` is not executing our loop. |
 //! | an `ioctl` from another thread | `KVM_RUN` holds `vcpu->mutex` for its whole duration; a second thread's ioctl blocks behind it rather than interrupting it. |
 //! | `KVM_CAP_X86_NOTIFY_VMEXIT` | is VMX's *notify window*, an Intel-only VM-execution control. This host is SVM, and a facility half the x86 hosts do not have cannot be the mechanism. |
 //! | a memory-slot change, an `irqfd`, a `KVM_SET_*` | all of these kick the vCPU out of *hardware*, and KVM handles the kick and re-enters without ever returning to userspace. |
@@ -48,8 +48,8 @@
 //! That rule is untouched here and this module is not a way around it:
 //!
 //! * **The safe-point protocol is unchanged.** A stop-the-world request still
-//!   travels by [`SafePoint`](crate::core::sched::SafePoint) and
-//!   [`ExitFlag`](crate::core::sched::ExitFlag), still written through to
+//!   travels by [`SafePoint`](rsemu_core::sched::SafePoint) and
+//!   [`ExitFlag`](rsemu_core::sched::ExitFlag), still written through to
 //!   `immediate_exit`, and this module neither reads nor raises either. Delete
 //!   it and every stop still works, one preemption interval later.
 //! * **The reason the rule gives does not reach.** wasm has no signals — and
@@ -74,15 +74,15 @@
 //!
 //! **None is added and no subsystem is created.** The two halves are both
 //! already sanctioned by `ROADMAP.md` §0: the disposition is installed by
-//! [`host::signal`](crate::host::signal), the seventh subsystem and the one
+//! [`host::signal`](rsemu_core::host::signal), the seventh subsystem and the one
 //! place in the tree that writes one, and the timer is three raw system calls
 //! in [`sys`], the third. This file itself contains no `unsafe`
 //! at all.
 
 use ::core::sync::atomic::{AtomicBool, Ordering};
 
-use crate::core::sync::{LockRank, Mutex};
-use crate::host::signal::{self, Signal};
+use rsemu_core::host::signal::{self, Signal};
+use rsemu_core::sync::{LockRank, Mutex};
 
 use super::sys::{self, IntervalTimer};
 

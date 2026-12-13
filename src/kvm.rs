@@ -71,7 +71,7 @@
 //!    signal mask**, which is strictly better than the usual arrangement, not
 //!    a workaround for it.
 //! 3. **Nothing in the crate above this needs anything else.** A retopology, a
-//!    snapshot or a reset waits on [`SafePoint`](crate::core::sched::SafePoint),
+//!    snapshot or a reset waits on [`SafePoint`](rsemu_core::sched::SafePoint),
 //!    and this backend reaches that state by returning from `run_to_exit`.
 //!
 //! What this mechanism genuinely does not do, said plainly: **it cannot end a
@@ -109,10 +109,10 @@ use ::core::mem::size_of;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::exec::{Access, Exit, ExitMask, ExitReason, ExitingCore, Run};
-use crate::core::sched::{Budget, Consumed, ExitFlag, ThreadingMode};
-use crate::core::space::{AddressSpace, HOST_PAGE, MemAttrs, RamStore, RequesterId, RomStore};
-use crate::core::sync::{LockRank, Mutex};
+use rsemu_core::exec::{Access, Exit, ExitMask, ExitReason, ExitingCore, Run};
+use rsemu_core::sched::{Budget, Consumed, ExitFlag, ThreadingMode};
+use rsemu_core::space::{AddressSpace, HOST_PAGE, MemAttrs, RamStore, RequesterId, RomStore};
+use rsemu_core::sync::{LockRank, Mutex};
 
 use super::preempt::Kicker;
 use super::sys::{self, Fd, PAGE_SIZE, SysResult, errno};
@@ -357,7 +357,7 @@ const _: () = assert!(size_of::<KvmRegs>() == 144);
 /// `struct kvm_segment` — a selector with the descriptor cached behind it.
 ///
 /// `limit` is the **expanded, inclusive** byte limit, the same convention
-/// [`cpu::x86::prot::SegReg`](rsemu_cpu_x86::prot::SegReg) uses, with `g`
+/// [`rsemu_cpu_x86::prot::SegReg`](https://docs.rs/rsemu-cpu-x86/latest/rsemu_cpu_x86/prot/struct.SegReg.html) uses, with `g`
 /// reported separately as the granularity bit that produced it.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -461,7 +461,7 @@ const _: () = assert!(size_of::<KvmInterrupt>() == 4);
 /// The tag word is the **abridged** one `FXSAVE` writes — one bit per physical
 /// register, set when the register is not empty — rather than the two-bits-per
 /// register word `FNSTENV` produces. Converting between them is
-/// [`state::fpu_from_kvm`](crate::accel::state::fpu_from_kvm)'s job, and it is
+/// [`state::fpu_from_kvm`](https://docs.rs/rsemu-accel/latest/rsemu_accel/state/fn.fpu_from_kvm.html)'s job, and it is
 /// not lossless in the direction that matters: recovering *valid* from *zero*
 /// from *special* means re-examining the register's own encoding, which is
 /// exactly what `FXRSTOR` does (*Intel SDM* volume 1 §8.1.7).
@@ -1157,7 +1157,7 @@ const PARAVIRT_LEAVES: ::core::ops::RangeInclusive<u32> = 0x4000_0000..=0x4000_0
 ///
 /// It does not make an accelerated processor the same *part* as an interpreted
 /// one. `cpu::x86`'s own `CPUID` answers from its
-/// [`Variant`](rsemu_cpu_x86::Variant) — a declared point in the extension
+/// [`Variant`](https://docs.rs/rsemu-cpu-x86/latest/rsemu_cpu_x86/enum.Variant.html) — a declared point in the extension
 /// lattice — and this table answers from the silicon the host happens to have.
 /// A guest therefore sees a different processor under the two engines, takes
 /// different paths through its own feature dispatch, and prints a different
@@ -1165,7 +1165,7 @@ const PARAVIRT_LEAVES: ::core::ops::RangeInclusive<u32> = 0x4000_0000..=0x4000_0
 /// that would close it, and it is a change to `cpu::x86`'s feature model
 /// rather than to this file.
 ///
-/// [`ThreadingMode::Parallel`]: crate::core::sched::ThreadingMode::Parallel
+/// [`ThreadingMode::Parallel`]: rsemu_core::sched::ThreadingMode::Parallel
 #[must_use]
 pub fn board_cpuid(supported: &[KvmCpuidEntry2]) -> Vec<KvmCpuidEntry2> {
     supported
@@ -1421,7 +1421,7 @@ impl Vm {
     ///
     /// Reads and instruction fetches are served by hardware; a guest write
     /// leaves as an MMIO exit and is routed into the address space, where the
-    /// region's [`RomWrite`](crate::core::space::RomWrite) policy decides what
+    /// region's [`RomWrite`](rsemu_core::space::RomWrite) policy decides what
     /// it does — the same answer the interpreter gives.
     ///
     /// # Errors
@@ -1745,7 +1745,7 @@ impl Vcpu {
     /// [`ThreadingMode::Accel`],
     /// where the scheduler has somewhere to put the virtual time the guest
     /// consumed. Under
-    /// [`Parallel`](crate::core::sched::ThreadingMode::Parallel) an early
+    /// [`Parallel`](rsemu_core::sched::ThreadingMode::Parallel) an early
     /// return costs an entry and buys nothing.
     pub fn set_preempt_nanos(&mut self, nanos: u64) {
         self.preempt = Kicker::new(nanos);
@@ -2013,7 +2013,7 @@ impl Vcpu {
     /// Ask to be let out of the guest as soon as it can take an interrupt.
     ///
     /// The userspace-interrupt-controller half of the design: a board's
-    /// 8259A or local APIC is a [`Device`](crate::core::Device) here, so KVM
+    /// 8259A or local APIC is a [`Device`](rsemu_core::Device) here, so KVM
     /// has no interrupt state of its own to consult and has to be told when
     /// there is something waiting. Setting this produces a
     /// `KVM_EXIT_IRQ_WINDOW_OPEN` the moment `IF` and the interrupt shadow
@@ -2256,10 +2256,10 @@ impl Vcpu {
 
     /// The same, with a board on the far end of the `INTR` pin.
     ///
-    /// **This is the half [`accel`](crate::accel)'s module documentation said
+    /// **This is the half [`accel`](crate)'s module documentation said
     /// was missing.** A vector reaches a guest only through an acknowledge
     /// cycle, and the controller that answers one is a
-    /// [`Device`](crate::core::Device) in this crate rather than state inside
+    /// [`Device`](rsemu_core::Device) in this crate rather than state inside
     /// the kernel — so the hypervisor has to be *told* there is something
     /// waiting, and told what its number is once it can be taken.
     ///
@@ -2419,7 +2419,7 @@ impl Vcpu {
     /// [`ThreadingMode::is_deterministic`] is the predicate everything that
     /// depends on it asks; this asks the same one.
     ///
-    /// [`Scheduler::add_runnable`]: crate::core::sched::Scheduler::add_runnable
+    /// [`Scheduler::add_runnable`]: rsemu_core::sched::Scheduler::add_runnable
     ///
     /// # Errors
     ///
@@ -2441,11 +2441,11 @@ impl Vcpu {
 /// it: an 8259A or a local APIC moves the request from pending to in service
 /// during the acknowledge, so asking it speculatively would lose interrupts.
 ///
-/// This is deliberately *not* [`IntAck`](crate::core::wire::IntAck) itself. A
+/// This is deliberately *not* [`IntAck`](rsemu_core::wire::IntAck) itself. A
 /// board's `INTR` net may have several controllers on it and the level comes
 /// from the wire rather than from any one of them, so the thing that can answer
 /// both questions is the **processor**, which is where
-/// [`cpu`](crate::accel::cpu) implements it.
+/// [`cpu`](https://docs.rs/rsemu-accel/latest/rsemu_accel/cpu/index.html) implements it.
 pub trait IntrSource: Send + Sync + ::core::fmt::Debug {
     /// Whether the `INTR` pin is asserted, as of now.
     ///
@@ -2535,7 +2535,7 @@ impl VcpuRunnable {
     }
 }
 
-impl crate::core::sched::Runnable for VcpuRunnable {
+impl rsemu_core::sched::Runnable for VcpuRunnable {
     fn run(&mut self, budget: Budget) -> Consumed {
         // Report the whole budget however many entries it took: under
         // `ThreadingMode::Accel` the guest's progress is measured by the host
