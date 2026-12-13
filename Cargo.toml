@@ -33,16 +33,14 @@ exclude = [
     "/machines/tests",
 ]
 
-[dependencies]
-rsemu-float = { version = "0.2", default-features = false }
-rsemu-core = { version = "0.2", default-features = false }
-rsemu-cpu-x86 = { version = "0.4", default-features = false }
-
 # The operating-system layer under the KVM backend: `/dev/kvm`, the `ioctl`s,
 # the `mmap`s and the timers, by raw `syscall` with no libc. First-party (MIT),
 # no dependencies of its own, and `no_std` with its defaults off. Linux x86-64
 # only, the one target the backend compiles on, so another build fetches nothing.
 [target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
+rsemu-float = { version = "0.2", default-features = false, optional = true }
+rsemu-core = { version = "0.2", default-features = false, optional = true }
+rsemu-cpu-x86 = { version = "0.4", default-features = false, optional = true }
 oscall = { version = "0.1", default-features = false, optional = true }
 
 [dev-dependencies]
@@ -80,10 +78,10 @@ default = ["std", "accel-kvm"]
 # Implies `std` because `accel/` lives above the `std` line with `host/` and
 # `jit/` — it uses none of it, but that is what keeps it out of the `no_std`
 # gate.
-accel-kvm = ["std", "dep:oscall"]
+accel-kvm = ["std", "dep:oscall", "dep:rsemu-core"]
 
 # `cpu-x86`'s `cpu-x86`, forwarded: the code here names it.
-cpu-x86 = ["rsemu-cpu-x86/cpu-x86", "rsemu-float/float"]
+cpu-x86 = ["dep:rsemu-cpu-x86", "dep:rsemu-float", "rsemu-cpu-x86/cpu-x86", "rsemu-float/float"]
 
 # The name `dev-uart-ns16550`, which `rsemu-dev-platform` owns: a flag here, because the code
 # here checks it; `rsemu-dev-platform` turns it on in this crate where it depends on it.
@@ -91,7 +89,7 @@ dev-uart-ns16550 = []
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-core/std", "rsemu-cpu-x86/std", "rsemu-float/std"]
+std = ["rsemu-core?/std", "rsemu-cpu-x86?/std", "rsemu-float?/std"]
 
 [lints.rust]
 # Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.

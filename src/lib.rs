@@ -1,4 +1,7 @@
 //! Hardware acceleration: execution engines that are not ours.
+
+// Keep the summary when this component is disabled. The links below need its API.
+#![cfg(all(feature = "accel-kvm", target_os = "linux", target_arch = "x86_64"))]
 //!
 //! `ROADMAP.md` §10 and phase 7. When the guest ISA is the host ISA, guest
 //! code can run on the host's own silicon instead of being interpreted, and
@@ -287,7 +290,6 @@
 //! [`cpu::AccelCpu`]: https://docs.rs/rsemu-accel/latest/rsemu_accel/cpu/struct.AccelCpu.html
 //! [`cpu::AccelCpus::open`]: https://docs.rs/rsemu-accel/latest/rsemu_accel/cpu/struct.AccelCpus.html#method.open
 
-#![cfg(all(feature = "accel-kvm", target_os = "linux", target_arch = "x86_64"))]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
