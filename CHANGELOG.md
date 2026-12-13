@@ -10,6 +10,13 @@ rsemu 0.0.29. For the history of this code before 0.1.0, see
 [rsemu's changelog](https://github.com/rsemu/rsemu/blob/master/CHANGELOG.md).
 
 ## [Unreleased]
+## [0.2.2](https://github.com/rsemu/rsemu-accel/compare/v0.2.1...v0.2.2) - 2026-12-13
+
+### Other
+
+- move to rsemu-cpu-x86 0.4
+- pin the cpu.x86 chunk at v11, and say why IA32_TSC_AUX is not carried yet
+- move to rsemu-cpu-arm 0.3 and rsemu-cpu-x86 0.3
 ## [0.2.1](https://github.com/rsemu/rsemu-accel/compare/v0.2.0...v0.2.1) - 2026-12-12
 
 ### Other
