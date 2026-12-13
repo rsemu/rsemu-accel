@@ -18,34 +18,40 @@ browser frontend over all of them.
 
 ```toml
 [dependencies]
-rsemu-core = { version = "0.2", features = ["std"] }
-rsemu-accel = { version = "0.2", features = ["std"] }
+rsemu-accel = "0.2"
 ```
 
-A device family is used through `rsemu_core::machine::Catalog`:
+On Linux x86-64, check access to `/dev/kvm` before offering KVM as an
+execution backend. The backend is compiled only for that target.
 
-```rust,ignore
-let mut catalog = rsemu_core::machine::Catalog::new();
-rsemu_accel::register(&mut catalog)?;
+```rust
+fn main() {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    println!("KVM available: {}", rsemu_accel::kvm::Kvm::is_available());
+}
 ```
 
-Every component is a Cargo feature, with the same name as in `rsemu`. This
-crate's own: `accel-kvm`. A feature that names a component of another rsemu
-crate turns that crate on with it. `std` is a default feature;
-`--no-default-features` is the `no_std + alloc` build.
-
-Depends on: `rsemu-float`, `rsemu-core`, `rsemu-cpu-x86`.
+The default `accel-kvm` feature enables `std`. Use `Kvm::open()` for a
+handle or a diagnostic error. Enable `cpu-x86` as well for the CPU
+adapter and architectural state conversion.
 
 ## Developing
 
-The rsemu crates are developed side by side, without a Cargo workspace. Clone
-[rsemu-dev](https://github.com/rsemu/rsemu-dev) and run its `clone-all.sh` and
-`gen-patch.py`: they check out every crate next to each other and write a
-`.cargo/config.toml` in the parent directory whose `[patch.crates-io]` points
-each `rsemu-*` dependency at its local checkout.
+Clone [rsemu-dev](https://github.com/rsemu/rsemu-dev) and run these commands
+from its root.
 
-Design rules, provenance rules and commit conventions are rsemu's:
-[CLAUDE.md](https://github.com/rsemu/rsemu/blob/master/CLAUDE.md).
+```sh
+./clone-all.sh
+cd crates/rsemu-accel
+cargo test --all-features
+```
+
+The script checks out the crates side by side and writes
+`crates/.cargo/config.toml`. Run Cargo inside the crate directory to use
+the local dependencies. Each checkout has its own Git history.
+
+See [the project guidelines](https://github.com/rsemu/rsemu/blob/master/CLAUDE.md)
+for design rules, source provenance and commit conventions.
 
 ## License
 
